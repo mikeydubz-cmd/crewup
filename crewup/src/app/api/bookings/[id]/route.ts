@@ -1,9 +1,10 @@
 // src/app/api/bookings/[id]/route.ts
-// PATCH /api/bookings/:id  — crew updates booking status
-// POST  /api/bookings/:id  — either party sends a message
+// PATCH  /api/bookings/:id  — crew updates booking status
+// POST   /api/bookings/:id  — either party sends a message
+// DELETE /api/bookings/:id  — hirer cancels a pending proposal
 
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient } from '@/lib/supabase'
+import { createServerClient, createServiceClient } from '@/lib/supabase'
 import { sendAcceptanceNotification, sendDeclineNotification, sendMessageNotification } from '@/lib/email'
 import type { BookingStatus } from '@/types'
 
@@ -129,4 +130,35 @@ export async function POST(
   }
 
   return NextResponse.json({ message }, { status: 201 })
+}
+
+// ── DELETE: hirer cancels a pending proposal ──────────────────
+export async function DELETE(
+  _req: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  const supabase = createServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 })
+
+  // Verify ownership and that booking is still pending
+  const { data: booking } = await supabase
+    .from('bookings')
+    .select('hirer_id, status')
+    .eq('id', params.id)
+    .single()
+
+  if (!booking) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (booking.hirer_id !== user.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if (booking.status !== 'pending') {
+    return NextResponse.json({ error: 'Only pending proposals can be cancelled' }, { status: 409 })
+  }
+
+  // Use service client to bypass the missing RLS DELETE policy for hirers
+  const service = createServiceClient()
+  const { error } = await service.from('bookings').delete().eq('id', params.id)
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({ ok: true })
 }

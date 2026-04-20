@@ -145,9 +145,10 @@ export default function BookingsView({ bookings: initial, userRole, userId }: Pr
             )}
             {isHirer && b.status === 'pending' && (
               <button
-                onClick={() => {
-                  if (confirm('Cancel this proposal?')) {
-                    // Optimistic remove — in production call DELETE /api/bookings/:id
+                onClick={async () => {
+                  if (!confirm('Cancel this proposal?')) return
+                  const res = await fetch(`/api/bookings/${b.id}`, { method: 'DELETE' })
+                  if (res.ok) {
                     setBookings(prev => prev.filter(x => x.id !== b.id))
                   }
                 }}

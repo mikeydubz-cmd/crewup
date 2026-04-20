@@ -14,7 +14,8 @@ export default function ShortlistView({ shortlist: initial }: Props) {
   const [target, setTarget] = useState<CrewPublic | null>(null)
 
   async function remove(entryId: string) {
-    await fetch(`/api/shortlist/${entryId}`, { method: 'DELETE' })
+    const res = await fetch(`/api/shortlist/${entryId}`, { method: 'DELETE' })
+    if (!res.ok) return
     setList(prev => prev.filter(x => x.id !== entryId))
   }
 

@@ -34,13 +34,14 @@ export default function SignupPage() {
 
     // Update profile with name / company
     if (data.user) {
-      await supabase.from('profiles').upsert({
+      const { error: upsertError } = await supabase.from('profiles').upsert({
         id: data.user.id,
         role,
         full_name: name,
         company_name: role === 'hirer' ? company : null,
         email,
       })
+      if (upsertError) { setError(upsertError.message); setLoading(false); return }
     }
 
     // Crew → go to profile setup; hirers → go to search

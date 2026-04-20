@@ -27,6 +27,7 @@ interface Props {
 export default function CrewSearch({ initialCrew, userId }: Props) {
   const [crew, setCrew]               = useState<CrewPublic[]>(initialCrew)
   const [loading, setLoading]         = useState(false)
+  const [fetchError, setFetchError]   = useState('')
   const [shortlist, setShortlist]     = useState<string[]>([])
   const [detailCrew, setDetailCrew]   = useState<CrewPublic | null>(null)
   const [proposalTarget, setProposalTarget] = useState<CrewPublic | null>(null)
@@ -45,6 +46,7 @@ export default function CrewSearch({ initialCrew, userId }: Props) {
 
   const search = useCallback(async (overrides?: Record<string, unknown>) => {
     setLoading(true)
+    setFetchError('')
     const params = new URLSearchParams()
     const disc = (overrides?.discipline ?? discipline) as string
     const me   = (overrides?.maxExp    ?? maxExp)    as number
@@ -60,13 +62,16 @@ export default function CrewSearch({ initialCrew, userId }: Props) {
     if (pt.length)  params.set('prod_types', pt.join(','))
     if (eq.length)  params.set('equipment', eq.join(','))
 
-    const res  = await fetch(`/api/crew?${params}`)
-    const data = await res.json()
-
-    // Client-side rate filter (budget is public-facing here; actual crew rate is server-side)
-    const filtered = (data.crew as CrewPublic[])
-    setCrew(filtered)
-    setLoading(false)
+    try {
+      const res  = await fetch(`/api/crew?${params}`)
+      if (!res.ok) { setFetchError('Failed to load crew. Please try again.'); return }
+      const data = await res.json()
+      setCrew(data.crew as CrewPublic[])
+    } catch {
+      setFetchError('Failed to load crew. Please try again.')
+    } finally {
+      setLoading(false)
+    }
   }, [discipline, maxExp, minRate, maxRate, regions, prodTypes, equipment])
 
   function reset() {
@@ -153,7 +158,13 @@ export default function CrewSearch({ initialCrew, userId }: Props) {
             </h2>
           </div>
 
-          {crew.length === 0 ? (
+          {fetchError ? (
+            <div className="text-center py-20 text-text-muted">
+              <p className="text-4xl mb-4 opacity-30">⚠</p>
+              <h3 className="font-syne text-lg text-text-base mb-1">Something went wrong</h3>
+              <p>{fetchError}</p>
+            </div>
+          ) : crew.length === 0 ? (
             <div className="text-center py-20 text-text-muted">
               <p className="text-4xl mb-4 opacity-30">🎬</p>
               <h3 className="font-syne text-lg text-text-base mb-1">No crew found</h3>
