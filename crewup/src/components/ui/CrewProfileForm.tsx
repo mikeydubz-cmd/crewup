@@ -56,6 +56,11 @@ export default function CrewProfileForm({ existing, userId }: Props) {
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (!discipline || !region || !exp || !rate) { setError('Please fill in all required fields.'); return }
+    const expNum = parseInt(exp, 10)
+    const rateNum = parseInt(rate, 10)
+    if (Number.isNaN(expNum) || Number.isNaN(rateNum)) {
+      setError('Experience and rate must be valid numbers.'); return
+    }
     setLoading(true); setError('')
 
     const payload = {
@@ -63,8 +68,8 @@ export default function CrewProfileForm({ existing, userId }: Props) {
       discipline,
       department: DEPT_MAP[discipline] ?? 'Other',
       region,
-      experience_years: parseInt(exp),
-      day_rate: parseInt(rate),
+      experience_years: expNum,
+      day_rate: rateNum,
       union_guild: union || null,
       bio: bio || null,
       portfolio_url: portfolio || null,

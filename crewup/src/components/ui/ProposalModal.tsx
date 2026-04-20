@@ -58,9 +58,13 @@ export default function ProposalModal({ crew: c, onClose }: Props) {
     })
     setLoading(false)
     if (!res.ok) {
-      const d = await res.json()
-      if (d.error === 'Unauthorised') setError('Please sign in to send a proposal.')
-      else setError(d.error ?? 'Something went wrong.')
+      try {
+        const d = await res.json()
+        if (d.error === 'Unauthorised') setError('Please sign in to send a proposal.')
+        else setError(d.error ?? 'Something went wrong.')
+      } catch {
+        setError('Something went wrong.')
+      }
       return
     }
     setSubmitted(true)
